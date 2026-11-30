@@ -12,6 +12,7 @@ export default function Home() {
   const increment = () => setCount(prev => prev + 1);
   const decrement = () => setCount(prev => prev - 1);
   const reset = () => setCount(0);
+  const double = () => setCount(prev => prev * 2);
 
   return (
     <main className={styles.main}>
@@ -32,6 +33,7 @@ export default function Home() {
           onIncrement={increment}
           onDecrement={decrement}
           onReset={reset}
+          onDouble={double}
         />
       </div>
     </main>

@@ -6,6 +6,7 @@ interface CounterProps {
   onIncrement: () => void;
   onDecrement: () => void;
   onReset: () => void;
+  onDouble: () => void;
 }
 
 const Counter: React.FC<CounterProps> = ({
@@ -13,6 +14,7 @@ const Counter: React.FC<CounterProps> = ({
   onIncrement,
   onDecrement,
   onReset,
+  onDouble,
 }) => {
   return (
     <div className={styles.counter}>
@@ -43,6 +45,14 @@ const Counter: React.FC<CounterProps> = ({
         >
           <span className={styles.buttonIcon}>+</span>
           <span className={styles.buttonLabel}>Increment</span>
+        </button>
+        <button
+          className={`${styles.button} ${styles.double}`}
+          onClick={onDouble}
+          aria-label="Double counter"
+        >
+          <span className={styles.buttonIcon}>×2</span>
+          <span className={styles.buttonLabel}>Double</span>
         </button>
       </div>
     </div>

@@ -12,6 +12,7 @@ function setup(initialCount = 0) {
   const onIncrement = jest.fn();
   const onDecrement = jest.fn();
   const onReset = jest.fn();
+  const onDouble = jest.fn();
 
   render(
     <Counter
@@ -19,6 +20,7 @@ function setup(initialCount = 0) {
       onIncrement={onIncrement}
       onDecrement={onDecrement}
       onReset={onReset}
+      onDouble={onDouble}
     />
   );
 
@@ -26,9 +28,11 @@ function setup(initialCount = 0) {
     onIncrement,
     onDecrement,
     onReset,
+    onDouble,
     incrementButton: screen.getByRole('button', { name: /increment counter/i }),
     decrementButton: screen.getByRole('button', { name: /decrement counter/i }),
     resetButton: screen.getByRole('button', { name: /reset counter/i }),
+    doubleButton: screen.getByRole('button', { name: /double counter/i }),
     countDisplay: () => screen.getByText(String(initialCount)),
   };
 }
@@ -45,6 +49,7 @@ describe('Counter – rendering', () => {
         onIncrement={jest.fn()}
         onDecrement={jest.fn()}
         onReset={jest.fn()}
+        onDouble={jest.fn()}
       />
     );
 
@@ -58,6 +63,7 @@ describe('Counter – rendering', () => {
         onIncrement={jest.fn()}
         onDecrement={jest.fn()}
         onReset={jest.fn()}
+        onDouble={jest.fn()}
       />
     );
 
@@ -79,6 +85,7 @@ describe('Counter – rendering', () => {
         onIncrement={jest.fn()}
         onDecrement={jest.fn()}
         onReset={jest.fn()}
+        onDouble={jest.fn()}
       />
     );
 
@@ -92,6 +99,7 @@ describe('Counter – rendering', () => {
         onIncrement={jest.fn()}
         onDecrement={jest.fn()}
         onReset={jest.fn()}
+        onDouble={jest.fn()}
       />
     );
 
@@ -105,6 +113,7 @@ describe('Counter – rendering', () => {
         onIncrement={jest.fn()}
         onDecrement={jest.fn()}
         onReset={jest.fn()}
+        onDouble={jest.fn()}
       />
     );
 
@@ -250,6 +259,51 @@ describe('Counter – reset button', () => {
 
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(onReset.mock.calls[0][0]).toMatchObject({ type: 'click' });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Double button
+// ---------------------------------------------------------------------------
+
+describe('Counter – double button', () => {
+  it('renders a Double button findable by its accessible name', () => {
+    const { doubleButton } = setup();
+
+    expect(doubleButton).toBeInTheDocument();
+    expect(doubleButton).toHaveAttribute('aria-label', 'Double counter');
+  });
+
+  it('calls onDouble once when clicked', async () => {
+    const user = userEvent.setup();
+    const { onDouble, doubleButton } = setup(3);
+
+    await user.click(doubleButton);
+
+    expect(onDouble).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call onIncrement, onDecrement or onReset when double is clicked', async () => {
+    const user = userEvent.setup();
+    const { onIncrement, onDecrement, onReset, onDouble, doubleButton } = setup(4);
+
+    await user.click(doubleButton);
+
+    expect(onDouble).toHaveBeenCalledTimes(1);
+    expect(onIncrement).not.toHaveBeenCalled();
+    expect(onDecrement).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
+  });
+
+  it('is not triggered by the other buttons', async () => {
+    const user = userEvent.setup();
+    const { onDouble, incrementButton, decrementButton, resetButton } = setup();
+
+    await user.click(incrementButton);
+    await user.click(decrementButton);
+    await user.click(resetButton);
+
+    expect(onDouble).not.toHaveBeenCalled();
   });
 });
 
