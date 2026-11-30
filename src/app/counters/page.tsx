@@ -9,10 +9,15 @@ import {
   MAX_COUNTERS,
   Step,
   createCounterId,
+  crossedTarget,
   loadBoard,
+  parseTarget,
   saveBoard,
   summarizeBoard,
+  summarizeTargets,
   validateName,
+  validateTarget,
+  withoutTarget,
 } from '@/lib/counterBoard';
 import styles from './counters.module.css';
 
@@ -23,6 +28,9 @@ export default function CounterBoardPage() {
   const [loaded, setLoaded] = useState(false);
   const [newName, setNewName] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
+  // Polite announcement when a counter first reaches its target. The key
+  // remounts the message so a repeated identical text is announced again.
+  const [announcement, setAnnouncement] = useState({ text: '', key: 0 });
 
   useEffect(() => {
     setCounters(loadBoard());
@@ -37,12 +45,32 @@ export default function CounterBoardPage() {
 
   const isFull = counters.length >= MAX_COUNTERS;
   const summary = summarizeBoard(counters);
+  const targets = summarizeTargets(counters);
 
   const updateCounter = (
     id: string,
     change: (c: BoardCounter) => BoardCounter
   ) => {
+    const before = counters.find(c => c.id === id);
+    if (!before) return;
+    const after = change(before);
     setCounters(prev => prev.map(c => (c.id === id ? change(c) : c)));
+    setAnnouncement(prev =>
+      crossedTarget(before, after)
+        ? {
+            text: `${after.name} reached its target of ${after.target}`,
+            key: prev.key + 1,
+          }
+        : { text: '', key: prev.key }
+    );
+  };
+
+  const handleSetTarget = (id: string, raw: string): string | null => {
+    const error = validateTarget(raw);
+    const target = parseTarget(raw);
+    if (error || target === null) return error;
+    updateCounter(id, c => ({ ...c, target }));
+    return null;
   };
 
   const handleAdd = (e: React.FormEvent) => {
@@ -141,7 +169,27 @@ export default function CounterBoardPage() {
                 : '—'}
             </dd>
           </div>
+          <div className={styles.summaryItem}>
+            <dt>Targets reached</dt>
+            <dd data-testid="summary-targets">
+              {targets.withTarget === 0
+                ? '—'
+                : `${targets.reached} of ${targets.withTarget}`}
+            </dd>
+          </div>
         </dl>
+
+        <div
+          className={styles.srOnly}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          data-testid="target-announcement"
+        >
+          {announcement.text && (
+            <span key={announcement.key}>{announcement.text}</span>
+          )}
+        </div>
 
         {counters.length === 0 ? (
           <p className={styles.empty}>
@@ -165,6 +213,8 @@ export default function CounterBoardPage() {
                   updateCounter(id, c => ({ ...c, step }))
                 }
                 onRename={handleRename}
+                onSetTarget={handleSetTarget}
+                onClearTarget={id => updateCounter(id, withoutTarget)}
                 onDelete={id =>
                   setCounters(prev => prev.filter(c => c.id !== id))
                 }

@@ -410,3 +410,324 @@ describe('Counter board – persistence', () => {
     ]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Targets
+// ---------------------------------------------------------------------------
+
+const targetsSummary = () => screen.getByTestId('summary-targets').textContent;
+const announcement = () =>
+  screen.getByTestId('target-announcement').textContent;
+const card = (name: string) =>
+  screen
+    .getAllByRole('listitem')
+    .find(li => within(li).queryByRole('heading', { name }))!;
+const progressBar = (name: string) =>
+  screen.getByRole('progressbar', { name: new RegExp(name) });
+
+async function setTarget(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  target: string
+) {
+  const open =
+    screen.queryByRole('button', { name: `Set target for ${name}` }) ??
+    screen.getByRole('button', { name: `Edit target for ${name}` });
+  await user.click(open);
+  const input = screen.getByRole('textbox', { name: `Target for ${name}` });
+  await user.clear(input);
+  if (target) await user.type(input, target);
+  await user.click(
+    screen.getByRole('button', { name: `Save target for ${name}` })
+  );
+}
+
+async function clickTimes(
+  user: ReturnType<typeof userEvent.setup>,
+  label: string,
+  times: number
+) {
+  for (let i = 0; i < times; i++) {
+    await user.click(screen.getByRole('button', { name: label }));
+  }
+}
+
+describe('Counter board – targets', () => {
+  it('new counters have no target, progress bar or badge', async () => {
+    const { add } = setup();
+    await add('Coffee');
+    expect(
+      screen.getByRole('button', { name: 'Set target for Coffee' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.queryByText('Reached')).not.toBeInTheDocument();
+    expect(targetsSummary()).toBe('—');
+  });
+
+  it('sets a target and shows value / target with a 50% progress bar', async () => {
+    const { user, add } = setup();
+    await add('Coffee');
+    await clickTimes(user, 'Increment Coffee', 5);
+    await setTarget(user, 'Coffee', '10');
+
+    expect(within(card('Coffee')).getByText('5 / 10')).toBeInTheDocument();
+    const bar = progressBar('Coffee');
+    expect(bar).toHaveAccessibleName(expect.stringContaining('Coffee'));
+    expect(bar).toHaveAttribute('aria-valuenow', '50');
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
+    expect(bar).toHaveAttribute('aria-valuemax', '100');
+    expect(screen.queryByText('Reached')).not.toBeInTheDocument();
+    expect(targetsSummary()).toBe('0 of 1');
+  });
+
+  it('edits an existing target, prefilling the editor', async () => {
+    const { user, add } = setup();
+    await add('Coffee');
+    await setTarget(user, 'Coffee', '10');
+    await user.click(
+      screen.getByRole('button', { name: 'Edit target for Coffee' })
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'Target for Coffee' })
+    ).toHaveValue('10');
+    await user.click(
+      screen.getByRole('button', { name: 'Cancel target for Coffee' })
+    );
+
+    await setTarget(user, 'Coffee', '30');
+    expect(within(card('Coffee')).getByText('0 / 30')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['', /enter a target/i],
+    ['abc', /must be a number/i],
+    ['2.5', /whole number/i],
+    ['0', /at least 1/i],
+    ['-4', /at least 1/i],
+    ['1000001', /at most 1,000,000/i],
+  ])('rejects %p inline and keeps the previous target', async (raw, rule) => {
+    const { user, add } = setup();
+    await add('Coffee');
+    await add('Tea');
+    await setTarget(user, 'Coffee', '10');
+
+    await setTarget(user, 'Coffee', raw);
+    expect(screen.getByRole('alert')).toHaveTextContent(rule);
+    expect(
+      screen.getByRole('textbox', { name: 'Target for Coffee' })
+    ).toHaveAttribute('aria-invalid', 'true');
+    await user.click(
+      screen.getByRole('button', { name: 'Cancel target for Coffee' })
+    );
+    expect(within(card('Coffee')).getByText('0 / 10')).toBeInTheDocument();
+
+    // A counter without a target stays without one.
+    await setTarget(user, 'Tea', raw);
+    expect(screen.getByRole('alert')).toHaveTextContent(rule);
+    await user.keyboard('{Escape}');
+    expect(
+      screen.getByRole('button', { name: 'Set target for Tea' })
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('progressbar')).toHaveLength(1);
+  });
+
+  it('Cancel and Escape leave the target unchanged', async () => {
+    const { user, add } = setup();
+    await add('Coffee');
+    await setTarget(user, 'Coffee', '10');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Edit target for Coffee' })
+    );
+    const input = screen.getByRole('textbox', { name: 'Target for Coffee' });
+    expect(input).toHaveFocus();
+    await user.clear(input);
+    await user.type(input, '99');
+    await user.click(
+      screen.getByRole('button', { name: 'Cancel target for Coffee' })
+    );
+    expect(within(card('Coffee')).getByText('0 / 10')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Edit target for Coffee' })
+    );
+    await user.clear(
+      screen.getByRole('textbox', { name: 'Target for Coffee' })
+    );
+    await user.type(
+      screen.getByRole('textbox', { name: 'Target for Coffee' }),
+      '42{Escape}'
+    );
+    expect(
+      screen.queryByRole('textbox', { name: 'Target for Coffee' })
+    ).not.toBeInTheDocument();
+    expect(within(card('Coffee')).getByText('0 / 10')).toBeInTheDocument();
+  });
+
+  it('shows Reached at the target, announces once and hides it below', async () => {
+    const { user, add } = setup();
+    await add('Coffee');
+    await setTarget(user, 'Coffee', '10');
+    await clickTimes(user, 'Increment Coffee', 9);
+    expect(screen.queryByText('Reached')).not.toBeInTheDocument();
+    expect(announcement()).toBe('');
+
+    await clickTimes(user, 'Increment Coffee', 1);
+    expect(within(card('Coffee')).getByText('Reached')).toBeVisible();
+    expect(progressBar('Coffee')).toHaveAttribute('aria-valuenow', '100');
+    expect(announcement()).toBe('Coffee reached its target of 10');
+    expect(targetsSummary()).toBe('1 of 1');
+
+    await clickTimes(user, 'Increment Coffee', 1);
+    expect(announcement()).toBe('');
+    expect(screen.getByText('Reached')).toBeInTheDocument();
+
+    await clickTimes(user, 'Decrement Coffee', 2);
+    expect(screen.queryByText('Reached')).not.toBeInTheDocument();
+    expect(targetsSummary()).toBe('0 of 1');
+  });
+
+  it('clamps progress: -3 shows 0%, 15 shows 100% and Reached', () => {
+    storeBoard({
+      version: 1,
+      counters: [
+        { id: '1', name: 'Low', value: -3, step: 1, target: 10 },
+        { id: '2', name: 'High', value: 15, step: 1, target: 10 },
+      ],
+    });
+    setup();
+    expect(progressBar('Low')).toHaveAttribute('aria-valuenow', '0');
+    expect(within(card('Low')).getByText('-3 / 10')).toBeInTheDocument();
+    expect(within(card('Low')).queryByText('Reached')).not.toBeInTheDocument();
+    expect(progressBar('High')).toHaveAttribute('aria-valuenow', '100');
+    expect(within(card('High')).getByText('Reached')).toBeInTheDocument();
+  });
+
+  it('does not announce when loading a board that is already reached', () => {
+    storeBoard({
+      version: 1,
+      counters: [{ id: '1', name: 'Coffee', value: 10, step: 1, target: 10 }],
+    });
+    setup();
+    expect(screen.getByText('Reached')).toBeInTheDocument();
+    expect(announcement()).toBe('');
+  });
+
+  it('clearing the target removes the bar, text and badge and the summary count', async () => {
+    const { user, add } = setup();
+    await add('Coffee');
+    await add('Tea');
+    await setTarget(user, 'Coffee', '1');
+    await setTarget(user, 'Tea', '5');
+    await clickTimes(user, 'Increment Coffee', 1);
+    expect(targetsSummary()).toBe('1 of 2');
+
+    await user.click(
+      screen.getByRole('button', { name: 'Clear target for Coffee' })
+    );
+    expect(within(card('Coffee')).queryByRole('progressbar')).toBeNull();
+    expect(within(card('Coffee')).queryByText('1 / 1')).toBeNull();
+    expect(within(card('Coffee')).queryByText('Reached')).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Set target for Coffee' })
+    ).toBeInTheDocument();
+    expect(targetsSummary()).toBe('0 of 1');
+  });
+
+  it("summarises 'Targets reached' as X of Y, or — without targets", async () => {
+    const { user, add } = setup();
+    await add('A');
+    await add('B');
+    await add('C');
+    expect(targetsSummary()).toBe('—');
+    await clickTimes(user, 'Increment A', 3);
+    await clickTimes(user, 'Increment B', 7);
+    await setTarget(user, 'A', '5');
+    await setTarget(user, 'B', '5');
+    expect(targetsSummary()).toBe('1 of 2');
+    expect(screen.getByText('Targets reached')).toBeInTheDocument();
+  });
+
+  it('keeps the target through reset, rename and step changes', async () => {
+    const { user, add, value } = setup();
+    await add('Coffee');
+    await setTarget(user, 'Coffee', '10');
+    await clickTimes(user, 'Increment Coffee', 4);
+
+    await user.click(screen.getByRole('button', { name: 'Reset Coffee' }));
+    expect(value('Coffee')).toBe('0');
+    expect(within(card('Coffee')).getByText('0 / 10')).toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Step for Coffee' }),
+      '5'
+    );
+    await user.click(screen.getByRole('button', { name: 'Rename Coffee' }));
+    const input = screen.getByRole('textbox', { name: 'New name for Coffee' });
+    await user.clear(input);
+    await user.type(input, 'Tea{Enter}');
+
+    expect(within(card('Tea')).getByText('0 / 10')).toBeInTheDocument();
+    await clickTimes(user, 'Increment Tea', 2);
+    expect(within(card('Tea')).getByText('10 / 10')).toBeInTheDocument();
+    expect(announcement()).toBe('Tea reached its target of 10');
+    expect(progressBar('Tea')).toHaveAccessibleName(
+      expect.stringContaining('Tea')
+    );
+  });
+
+  it('restores targets and progress after a reload', async () => {
+    const first = setup();
+    await first.add('Coffee');
+    await first.add('Water');
+    await first.add('Tea');
+    await setTarget(first.user, 'Coffee', '10');
+    await setTarget(first.user, 'Water', '8');
+    await clickTimes(first.user, 'Increment Coffee', 5);
+    await clickTimes(first.user, 'Increment Water', 8);
+    first.unmount();
+
+    setup();
+    expect(within(card('Coffee')).getByText('5 / 10')).toBeInTheDocument();
+    expect(progressBar('Coffee')).toHaveAttribute('aria-valuenow', '50');
+    expect(within(card('Water')).getByText('8 / 8')).toBeInTheDocument();
+    expect(within(card('Water')).getByText('Reached')).toBeInTheDocument();
+    expect(within(card('Tea')).queryByRole('progressbar')).toBeNull();
+    expect(targetsSummary()).toBe('1 of 2');
+    expect(announcement()).toBe('');
+  });
+
+  it('loads a board saved before targets existed', () => {
+    storeBoard({
+      version: 1,
+      counters: [
+        { id: '1', name: 'Coffee', value: 4, step: 5 },
+        { id: '2', name: 'Tea', value: -1, step: 1 },
+      ],
+    });
+    const { cards, value } = setup();
+    expect(cards().map(h => h.textContent)).toEqual(['Coffee', 'Tea']);
+    expect(value('Coffee')).toBe('4');
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(targetsSummary()).toBe('—');
+  });
+
+  it('drops an invalid stored target but keeps the counter', () => {
+    storeBoard({
+      version: 1,
+      counters: [
+        { id: '1', name: 'Neg', value: 4, step: 5, target: -1 },
+        { id: '2', name: 'Text', value: 2, step: 10, target: 'x' },
+      ],
+    });
+    const { cards, value } = setup();
+    expect(cards().map(h => h.textContent)).toEqual(['Neg', 'Text']);
+    expect(value('Neg')).toBe('4');
+    expect(value('Text')).toBe('2');
+    expect(screen.getByRole('combobox', { name: 'Step for Text' })).toHaveValue(
+      '10'
+    );
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(targetsSummary()).toBe('—');
+  });
+});

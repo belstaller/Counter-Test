@@ -207,6 +207,82 @@
   color: #831843;
 }
 
+/* Target: editor, progress bar and badge. Colours come from the theme
+   tokens so they follow light and dark mode. */
+.targetForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.targetForm .input {
+  flex: 1 1 8rem;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.targetRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.targetText {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--color-text);
+  color: var(--color-bg-card);
+}
+
+.badge::before {
+  content: '✓';
+  margin-right: 0.3rem;
+}
+
+.track {
+  height: 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-accent);
+  background: var(--color-bg-card);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.25s ease;
+}
+
+.fillReached {
+  background: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}
+
 .stepLabel {
   display: flex;
   align-items: center;

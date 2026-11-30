@@ -2,11 +2,18 @@ import {
   BOARD_STORAGE_KEY,
   BoardCounter,
   MAX_COUNTERS,
+  crossedTarget,
+  isTargetReached,
   loadBoard,
   parseBoard,
+  parseTarget,
   saveBoard,
   summarizeBoard,
+  summarizeTargets,
+  targetProgress,
   validateName,
+  validateTarget,
+  withoutTarget,
 } from '../counterBoard';
 
 const coffee: BoardCounter = { id: 'a', name: 'Coffee', value: 3, step: 5 };
@@ -139,4 +146,127 @@ describe('summarizeBoard', () => {
     const b = { ...tea, value: 4 };
     expect(summarizeBoard([a, b]).highest).toBe(a);
   });
+});
+
+describe('validateTarget / parseTarget', () => {
+  it.each([
+    ['', /enter a target/i],
+    ['   ', /enter a target/i],
+    ['abc', /must be a number/i],
+    ['1e3', /must be a number/i],
+    ['2.5', /whole number/i],
+    ['0', /at least 1/i],
+    ['-4', /at least 1/i],
+    ['1000001', /at most 1,000,000/i],
+  ])('rejects %p', (raw, message) => {
+    expect(validateTarget(raw)).toMatch(message);
+    expect(parseTarget(raw)).toBeNull();
+  });
+
+  it.each([
+    ['1', 1],
+    [' 10 ', 10],
+    ['1000000', 1_000_000],
+  ])('accepts %p', (raw, target) => {
+    expect(validateTarget(raw)).toBeNull();
+    expect(parseTarget(raw)).toBe(target);
+  });
+});
+
+describe('target progress and reached state', () => {
+  const withTarget = (value: number, target?: number) => ({
+    ...coffee,
+    value,
+    target,
+  });
+
+  it('has no progress and is never reached without a target', () => {
+    expect(targetProgress(coffee)).toBeNull();
+    expect(isTargetReached({ ...coffee, value: 1_000_000 })).toBe(false);
+  });
+
+  it.each([
+    [0, 10, 0, false],
+    [5, 10, 50, false],
+    [10, 10, 100, true],
+    [15, 10, 100, true],
+    [-3, 10, 0, false],
+    [999_999, 1_000_000, 99, false],
+  ])(
+    'value %p with target %p is %p%% (reached: %p)',
+    (value, target, percent, reached) => {
+      expect(targetProgress(withTarget(value, target))).toBe(percent);
+      expect(isTargetReached(withTarget(value, target))).toBe(reached);
+    }
+  );
+
+  it('detects a crossing only from below to at or above the target', () => {
+    expect(crossedTarget(withTarget(9, 10), withTarget(10, 10))).toBe(true);
+    expect(crossedTarget(withTarget(5, 10), withTarget(15, 10))).toBe(true);
+    expect(crossedTarget(withTarget(10, 10), withTarget(11, 10))).toBe(false);
+    expect(crossedTarget(withTarget(10, 10), withTarget(9, 10))).toBe(false);
+    expect(crossedTarget(withTarget(8, 10), withTarget(9, 10))).toBe(false);
+    // Setting a first target that is already met is not a crossing.
+    expect(crossedTarget(withTarget(10), withTarget(10, 5))).toBe(false);
+  });
+
+  it('withoutTarget removes only the target', () => {
+    const cleared = withoutTarget(withTarget(4, 10));
+    expect(cleared).toEqual({ id: 'a', name: 'Coffee', value: 4, step: 5 });
+    expect('target' in cleared).toBe(false);
+  });
+});
+
+describe('summarizeTargets', () => {
+  it('counts counters with a target and those reached', () => {
+    const a = { ...coffee, id: 'a', name: 'A', value: 3, target: 5 };
+    const b = { ...tea, id: 'b', name: 'B', value: 7, target: 5 };
+    const c = { ...tea, id: 'c', name: 'C', value: 100 };
+    expect(summarizeTargets([a, b, c])).toEqual({ withTarget: 2, reached: 1 });
+  });
+
+  it('reports zero counters with a target on a board without targets', () => {
+    expect(summarizeTargets([coffee, tea])).toEqual({
+      withTarget: 0,
+      reached: 0,
+    });
+  });
+});
+
+describe('targets in storage', () => {
+  it('round-trips targets', () => {
+    const withGoal = { ...coffee, target: 30 };
+    saveBoard([withGoal, tea]);
+    expect(loadBoard()).toEqual([withGoal, tea]);
+    expect(loadBoard()[1]).not.toHaveProperty('target');
+  });
+
+  it('loads a board saved before targets existed unchanged', () => {
+    const raw = JSON.stringify({ version: 1, counters: [coffee, tea] });
+    const parsed = parseBoard(raw);
+    expect(parsed).toEqual([coffee, tea]);
+    parsed.forEach(c => expect(c).not.toHaveProperty('target'));
+  });
+
+  it.each([
+    ['-1', -1],
+    ['"x"', 'x'],
+    ['0', 0],
+    ['2.5', 2.5],
+    ['1000001', 1_000_001],
+    ['null', null],
+  ])(
+    'drops an invalid stored target (%s) but keeps the counter',
+    (_l, target) => {
+      const raw = JSON.stringify({
+        version: 1,
+        counters: [
+          { ...coffee, target },
+          { ...tea, target: 4 },
+        ],
+      });
+      expect(parseBoard(raw)).toEqual([coffee, { ...tea, target: 4 }]);
+      expect(parseBoard(raw)[0]).not.toHaveProperty('target');
+    }
+  );
 });
