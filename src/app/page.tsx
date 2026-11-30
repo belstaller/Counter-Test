@@ -17,15 +17,19 @@ export default function Home() {
     <main className={styles.main}>
       <div className={styles.container}>
         <div className={styles.header}>
-          <Link href="/landing" className={styles.navLink}>
-            About this project
-          </Link>
+          <nav className={styles.navLinks}>
+            <Link href="/landing" className={styles.navLink}>
+              About this project
+            </Link>
+            <Link href="/counters" className={styles.navLink}>
+              Counter board
+            </Link>
+          </nav>
           <ThemeToggle />
         </div>
         <h1 className={styles.title}>Counter Test</h1>
         <p className={styles.description}>
-          A simple counter application built with Next.js, React, and
-          TypeScript
+          A simple counter application built with Next.js, React, and TypeScript
         </p>
         <Counter
           count={count}
