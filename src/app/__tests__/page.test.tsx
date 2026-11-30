@@ -24,6 +24,7 @@ function setup() {
     incrementButton: screen.getByRole('button', { name: /increment counter/i }),
     decrementButton: screen.getByRole('button', { name: /decrement counter/i }),
     resetButton: screen.getByRole('button', { name: /reset counter/i }),
+    doubleButton: screen.getByRole('button', { name: /double counter/i }),
     count: () =>
       Number(screen.getByLabelText(/current count/i)?.textContent ?? screen.getByText(/^\-?\d+$/).textContent),
   };
@@ -171,6 +172,75 @@ describe('Home page counter – reset', () => {
     const resetBtn = screen.getByRole('button', { name: /reset counter/i });
 
     await user.click(resetBtn);
+
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Double
+// ---------------------------------------------------------------------------
+
+describe('Home page counter – double', () => {
+  it('doubles a positive value (3 → 6)', async () => {
+    const user = userEvent.setup();
+    render(<Home />);
+    const incBtn = screen.getByRole('button', { name: /increment counter/i });
+    const doubleBtn = screen.getByRole('button', { name: /double counter/i });
+
+    await user.click(incBtn);
+    await user.click(incBtn);
+    await user.click(incBtn);
+    await user.click(doubleBtn);
+
+    expect(screen.getByText('6')).toBeInTheDocument();
+  });
+
+  it('doubles a negative value (-4 → -8)', async () => {
+    const user = userEvent.setup();
+    render(<Home />);
+    const decBtn = screen.getByRole('button', { name: /decrement counter/i });
+    const doubleBtn = screen.getByRole('button', { name: /double counter/i });
+
+    for (let i = 0; i < 4; i++) {
+      await user.click(decBtn);
+    }
+    await user.click(doubleBtn);
+
+    expect(screen.getByText('-8')).toBeInTheDocument();
+  });
+
+  it('leaves 0 unchanged', async () => {
+    const user = userEvent.setup();
+    render(<Home />);
+
+    await user.click(screen.getByRole('button', { name: /double counter/i }));
+
+    expect(screen.getByText('0')).toBeInTheDocument();
+  });
+
+  it('compounds on repeated doubles (1 → 2 → 4)', async () => {
+    const user = userEvent.setup();
+    render(<Home />);
+    const doubleBtn = screen.getByRole('button', { name: /double counter/i });
+
+    await user.click(screen.getByRole('button', { name: /increment counter/i }));
+    await user.click(doubleBtn);
+    await user.click(doubleBtn);
+
+    expect(screen.getByText('4')).toBeInTheDocument();
+  });
+
+  it('resets to 0 after a double', async () => {
+    const user = userEvent.setup();
+    const { incrementButton, doubleButton, resetButton } = setup();
+
+    await user.click(incrementButton);
+    await user.click(incrementButton);
+    await user.click(doubleButton);
+    expect(screen.getByText('4')).toBeInTheDocument();
+
+    await user.click(resetButton);
 
     expect(screen.getByText('0')).toBeInTheDocument();
   });

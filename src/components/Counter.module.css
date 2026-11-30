@@ -34,7 +34,7 @@
 
 .controls {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 1rem;
 }
 
@@ -91,6 +91,14 @@
 
 .decrement:hover {
   background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+}
+
+.double {
+  background: linear-gradient(135deg, #9d174d 0%, #831843 100%);
+}
+
+.double:hover {
+  background: linear-gradient(135deg, #831843 0%, #500724 100%);
 }
 
 .reset {
