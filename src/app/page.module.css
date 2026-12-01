@@ -29,6 +29,13 @@
   margin-bottom: 1.5rem;
 }
 
+.navLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  text-align: left;
+}
+
 .navLink {
   font-size: 0.9rem;
   font-weight: 600;
