@@ -1,0 +1,257 @@
+.main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 2rem;
+  background: var(--color-bg-page);
+  transition: background 0.35s ease;
+}
+
+.container {
+  background: var(--color-bg-card);
+  border-radius: 20px;
+  padding: 3rem;
+  box-shadow: 0 20px 60px var(--color-card-shadow);
+  text-align: center;
+  max-width: 500px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  transition:
+    background 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.navLink {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition: color 0.2s ease;
+}
+
+.navLink:hover {
+  color: var(--color-text);
+}
+
+.navLink:focus-visible,
+.rollButton:focus-visible,
+.clearButton:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.title {
+  font-size: 3rem;
+  font-weight: 700;
+  background: var(--color-title-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Dice-count picker ────────────────────────────────────────────── */
+.countPicker {
+  border: none;
+}
+
+.legend {
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  margin: 0 auto 0.75rem;
+}
+
+.countOptions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.countOption {
+  position: relative;
+  cursor: pointer;
+}
+
+.countInput {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.countLabel {
+  display: block;
+  padding: 0.6rem 0.5rem;
+  border: 2px solid var(--color-accent);
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--color-text);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.countInput:checked + .countLabel {
+  background: var(--color-text-muted);
+  border-color: var(--color-text-muted);
+  color: var(--color-bg-card);
+}
+
+.countInput:focus-visible + .countLabel {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+.rollButton {
+  padding: 1rem 1.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  background: var(--color-text-muted);
+  color: var(--color-bg-card);
+  box-shadow: 0 4px 15px var(--color-card-shadow);
+  transition: transform 0.2s ease;
+}
+
+.rollButton:hover {
+  transform: translateY(-2px);
+}
+
+.rollButton:active {
+  transform: translateY(0);
+}
+
+.clearButton {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.clearButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── Result ───────────────────────────────────────────────────────── */
+.result {
+  background: var(--color-bg-page);
+  border-radius: 15px;
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px var(--color-card-shadow);
+  min-height: 9rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dice {
+  list-style: none;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.die {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  border-radius: 12px;
+  padding: 0.4rem 0.8rem;
+  min-width: 4rem;
+}
+
+.dieFace {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.dieValue {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.total,
+.empty {
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  border-radius: 999px;
+  padding: 0.35rem 1rem;
+  font-weight: 600;
+}
+
+/* ── History ──────────────────────────────────────────────────────── */
+.history {
+  text-align: left;
+}
+
+.historyHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.historyTitle {
+  font-size: 1rem;
+  color: var(--color-text);
+}
+
+.historyEmpty {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.historyList {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.historyItem {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: 8px;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.historyTotal {
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .title {
+    font-size: 2rem;
+  }
+
+  .container {
+    padding: 2rem;
+  }
+}
